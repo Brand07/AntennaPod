@@ -11,6 +11,10 @@ public class StatisticsItem {
      */
     public final long timePlayed;
 
+    public final long timeSkipped;
+
+    public final long timeSilenceSkipped;
+
     /**
      * Number of episodes.
      */
@@ -33,12 +37,14 @@ public class StatisticsItem {
 
     public final boolean hasRecentUnplayed;
 
-    public StatisticsItem(Feed feed, long time, long timePlayed,
+    public StatisticsItem(Feed feed, long time, long timePlayed, long timeSkipped, long timeSilenceSkipped,
                           long episodes, long episodesStarted,
                           long totalDownloadSize, long episodesDownloadCount, boolean hasRecentUnplayed) {
         this.feed = feed;
         this.time = time;
         this.timePlayed = timePlayed;
+        this.timeSkipped = timeSkipped;
+        this.timeSilenceSkipped = timeSilenceSkipped;
         this.episodes = episodes;
         this.episodesStarted = episodesStarted;
         this.totalDownloadSize = totalDownloadSize;

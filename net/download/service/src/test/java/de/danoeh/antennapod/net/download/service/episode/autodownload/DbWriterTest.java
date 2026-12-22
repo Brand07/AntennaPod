@@ -22,6 +22,7 @@ import de.danoeh.antennapod.net.sync.serviceinterface.SynchronizationQueueStub;
 import de.danoeh.antennapod.storage.database.DBReader;
 import de.danoeh.antennapod.storage.database.DBWriter;
 import de.danoeh.antennapod.storage.database.PodDBAdapter;
+import de.danoeh.antennapod.storage.database.StatisticsItem;
 import org.awaitility.Awaitility;
 import org.junit.After;
 import org.junit.Before;
@@ -119,6 +120,8 @@ public class DbWriterTest {
         media.setPosition(position);
         media.setLastPlayedTimeStatistics(lastPlayedTimeStatistics);
         media.incrementPlayedDuration(playedDuration);
+        media.incrementSkippedDuration(20000);
+        media.incrementSkippedSilenceDuration(5000);
         media.setLastPlayedTimeHistory(lastPlayedTimeHistory);
 
         DBWriter.setFeedMediaPlaybackInformation(item.getMedia()).get(TIMEOUT, TimeUnit.SECONDS);
@@ -131,6 +134,17 @@ public class DbWriterTest {
         assertEquals(lastPlayedTimeHistory, mediaFromDb.getLastPlayedTimeHistory());
         assertEquals(playedDuration, mediaFromDb.getPlayedDuration());
         assertEquals(duration, mediaFromDb.getDuration());
+        assertEquals(20000, mediaFromDb.getSkippedDuration());
+        assertEquals(5000, mediaFromDb.getSkippedSilenceDuration());
+
+        StatisticsItem statistics = DBReader.getStatistics(false, 0, Long.MAX_VALUE).feedTime.get(0);
+        assertEquals(20, statistics.timeSkipped);
+        assertEquals(5, statistics.timeSilenceSkipped);
+
+        DBWriter.resetStatistics().get(TIMEOUT, TimeUnit.SECONDS);
+        statistics = DBReader.getStatistics(false, 0, Long.MAX_VALUE).feedTime.get(0);
+        assertEquals(0, statistics.timeSkipped);
+        assertEquals(0, statistics.timeSilenceSkipped);
     }
 
     @Test
