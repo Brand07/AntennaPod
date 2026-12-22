@@ -24,6 +24,8 @@ public class FeedMediaCursor extends CursorWrapper {
     private final int indexPlayedDuration;
     private final int indexLastPlayedTimeStatistics;
     private final int indexHasEmbeddedPicture;
+    private final int indexSkippedDuration;
+    private final int indexSkippedSilenceDuration;
 
     public FeedMediaCursor(Cursor cursor) {
         super(cursor);
@@ -39,6 +41,8 @@ public class FeedMediaCursor extends CursorWrapper {
         indexPlayedDuration = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_PLAYED_DURATION);
         indexLastPlayedTimeStatistics = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_LAST_PLAYED_TIME_STATISTICS);
         indexHasEmbeddedPicture = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_HAS_EMBEDDED_PICTURE);
+        indexSkippedDuration = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_SKIPPED_DURATION);
+        indexSkippedSilenceDuration = cursor.getColumnIndexOrThrow(PodDBAdapter.KEY_SKIPPED_SILENCE_DURATION);
     }
 
     /**
@@ -62,7 +66,7 @@ public class FeedMediaCursor extends CursorWrapper {
                 break;
         }
 
-        return new FeedMedia(
+        FeedMedia media = new FeedMedia(
                 getLong(indexId),
                 null,
                 getInt(indexDuration),
@@ -77,5 +81,8 @@ public class FeedMediaCursor extends CursorWrapper {
                 hasEmbeddedPicture,
                 getLong(indexLastPlayedTimeStatistics)
         );
+        media.setSkippedDuration(getInt(indexSkippedDuration));
+        media.setSkippedSilenceDuration(getInt(indexSkippedSilenceDuration));
+        return media;
     }
 }

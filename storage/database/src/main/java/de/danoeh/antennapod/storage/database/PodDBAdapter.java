@@ -55,7 +55,7 @@ public class PodDBAdapter {
 
     private static final String TAG = "PodDBAdapter";
     public static final String DATABASE_NAME = "Antennapod.db";
-    public static final int VERSION = 3110000;
+    public static final int VERSION = 3130002;
 
     /**
      * Maximum number of arguments for IN-operator.
@@ -103,6 +103,8 @@ public class PodDBAdapter {
     public static final String KEY_AUTO_DELETE_ACTION = "auto_delete_action";
     public static final String KEY_FEED_VOLUME_ADAPTION = "feed_volume_adaption";
     public static final String KEY_PLAYED_DURATION = "played_duration";
+    public static final String KEY_SKIPPED_DURATION = "skipped_duration";
+    public static final String KEY_SKIPPED_SILENCE_DURATION = "skipped_silence_duration";
     public static final String KEY_USERNAME = "username";
     public static final String KEY_PASSWORD = "password";
     public static final String KEY_IS_PAGED = "is_paged";
@@ -204,7 +206,9 @@ public class PodDBAdapter {
             + KEY_FEEDITEM + " INTEGER,"
             + KEY_PLAYED_DURATION + " INTEGER,"
             + KEY_HAS_EMBEDDED_PICTURE + " INTEGER,"
-            + KEY_LAST_PLAYED_TIME_STATISTICS + " INTEGER" + ")";
+            + KEY_LAST_PLAYED_TIME_STATISTICS + " INTEGER,"
+            + KEY_SKIPPED_DURATION + " INTEGER DEFAULT 0,"
+            + KEY_SKIPPED_SILENCE_DURATION + " INTEGER DEFAULT 0" + ")";
 
     private static final String CREATE_TABLE_DOWNLOAD_LOG = "CREATE TABLE "
             + TABLE_NAME_DOWNLOAD_LOG + " (" + TABLE_PRIMARY_KEY + KEY_FEEDFILE
@@ -305,7 +309,9 @@ public class PodDBAdapter {
             + TABLE_NAME_FEED_MEDIA + "." + KEY_FEEDITEM + ", "
             + TABLE_NAME_FEED_MEDIA + "." + KEY_PLAYED_DURATION + ", "
             + TABLE_NAME_FEED_MEDIA + "." + KEY_HAS_EMBEDDED_PICTURE + ", "
-            + TABLE_NAME_FEED_MEDIA + "." + KEY_LAST_PLAYED_TIME_STATISTICS;
+            + TABLE_NAME_FEED_MEDIA + "." + KEY_LAST_PLAYED_TIME_STATISTICS + ", "
+            + TABLE_NAME_FEED_MEDIA + "." + KEY_SKIPPED_DURATION + ", "
+            + TABLE_NAME_FEED_MEDIA + "." + KEY_SKIPPED_SILENCE_DURATION;
 
     private static final String KEYS_FEED =
             TABLE_NAME_FEEDS + "." + KEY_ID + " AS " + SELECT_KEY_FEED_ID + ", "
@@ -589,6 +595,8 @@ public class PodDBAdapter {
             values.put(KEY_POSITION, media.getPosition());
             values.put(KEY_DURATION, media.getDuration());
             values.put(KEY_PLAYED_DURATION, media.getPlayedDuration());
+            values.put(KEY_SKIPPED_DURATION, media.getSkippedDuration());
+            values.put(KEY_SKIPPED_SILENCE_DURATION, media.getSkippedSilenceDuration());
             values.put(KEY_LAST_PLAYED_TIME_STATISTICS, media.getLastPlayedTimeStatistics());
             values.put(KEY_LAST_PLAYED_TIME_HISTORY, media.getLastPlayedTimeHistory().getTime());
             db.update(TABLE_NAME_FEED_MEDIA, values, KEY_ID + "=?",
@@ -603,6 +611,8 @@ public class PodDBAdapter {
             ContentValues values = new ContentValues();
             values.put(KEY_LAST_PLAYED_TIME_HISTORY, media.getLastPlayedTimeHistory().getTime());
             values.put(KEY_PLAYED_DURATION, media.getPlayedDuration());
+            values.put(KEY_SKIPPED_DURATION, media.getSkippedDuration());
+            values.put(KEY_SKIPPED_SILENCE_DURATION, media.getSkippedSilenceDuration());
             db.update(TABLE_NAME_FEED_MEDIA, values, KEY_ID + "=?",
                     new String[]{String.valueOf(media.getId())});
         } else {
@@ -615,6 +625,8 @@ public class PodDBAdapter {
             db.beginTransactionNonExclusive();
             ContentValues values = new ContentValues();
             values.put(KEY_PLAYED_DURATION, 0);
+            values.put(KEY_SKIPPED_DURATION, 0);
+            values.put(KEY_SKIPPED_SILENCE_DURATION, 0);
             db.update(TABLE_NAME_FEED_MEDIA, values, null, new String[0]);
             db.setTransactionSuccessful();
         } catch (SQLException e) {
@@ -1290,6 +1302,12 @@ public class PodDBAdapter {
                         + "SUM(CASE WHEN (" + wasStarted + ") THEN 1 ELSE 0 END) AS episodes_started, "
                         + "IFNULL(SUM(CASE WHEN (" + timeFilter + ")"
                                 + " THEN (" + playedTime + ") ELSE 0 END), 0) AS played_time, "
+                        + "IFNULL(SUM(CASE WHEN (" + timeFilter + ")"
+                                + " THEN " + TABLE_NAME_FEED_MEDIA + "." + KEY_SKIPPED_DURATION
+                                + " ELSE 0 END), 0) AS skipped_time, "
+                        + "IFNULL(SUM(CASE WHEN (" + timeFilter + ")"
+                                + " THEN " + TABLE_NAME_FEED_MEDIA + "." + KEY_SKIPPED_SILENCE_DURATION
+                                + " ELSE 0 END), 0) AS skipped_silence_time, "
                         + "IFNULL(SUM(" + TABLE_NAME_FEED_MEDIA + "." + KEY_DURATION + "), 0) AS total_time, "
                         + "SUM(CASE WHEN " + TABLE_NAME_FEED_MEDIA + "." + KEY_DOWNLOAD_DATE + " > 0"
                                 + " OR " + TABLE_NAME_FEEDS + "." + KEY_DOWNLOAD_URL

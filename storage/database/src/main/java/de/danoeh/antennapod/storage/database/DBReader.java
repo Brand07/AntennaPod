@@ -624,6 +624,8 @@ public final class DBReader {
             int indexEpisodesStarted = cursor.getColumnIndexOrThrow("episodes_started");
             int indexTotalTime = cursor.getColumnIndexOrThrow("total_time");
             int indexPlayedTime = cursor.getColumnIndexOrThrow("played_time");
+            int indexSkippedTime = cursor.getColumnIndexOrThrow("skipped_time");
+            int indexSkippedSilenceTime = cursor.getColumnIndexOrThrow("skipped_silence_time");
             int indexNumDownloaded = cursor.getColumnIndexOrThrow("num_downloaded");
             int indexDownloadSize = cursor.getColumnIndexOrThrow("download_size");
             int indexNumRecentUnplayed = cursor.getColumnIndexOrThrow("num_recent_unplayed");
@@ -632,6 +634,8 @@ public final class DBReader {
                 Feed feed = cursor.getFeed();
 
                 long feedPlayedTime = cursor.getLong(indexPlayedTime) / 1000;
+                long feedSkippedTime = cursor.getLong(indexSkippedTime) / 1000;
+                long feedSkippedSilenceTime = cursor.getLong(indexSkippedSilenceTime) / 1000;
                 long feedTotalTime = cursor.getLong(indexTotalTime) / 1000;
                 long episodes = cursor.getLong(indexNumEpisodes);
                 long episodesStarted = cursor.getLong(indexEpisodesStarted);
@@ -644,8 +648,9 @@ public final class DBReader {
                     result.oldestDate = Math.min(result.oldestDate, oldestDate);
                 }
 
-                result.feedTime.add(new StatisticsItem(feed, feedTotalTime, feedPlayedTime, episodes,
-                        episodesStarted, totalDownloadSize, episodesDownloadCount, hasRecentUnplayed));
+                result.feedTime.add(new StatisticsItem(feed, feedTotalTime, feedPlayedTime,
+                        feedSkippedTime, feedSkippedSilenceTime, episodes, episodesStarted,
+                        totalDownloadSize, episodesDownloadCount, hasRecentUnplayed));
             }
         }
         adapter.close();

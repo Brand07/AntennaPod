@@ -58,6 +58,7 @@ public class FeedStatisticsFragment extends Fragment {
 
         if (getArguments().getBoolean(EXTRA_DETAILED)) {
             viewBinding.secondRowContainer.setVisibility(View.VISIBLE);
+            viewBinding.skippedRowContainer.setVisibility(View.VISIBLE);
             int color = ThemeUtils.getColorFromAttr(getContext(), R.attr.colorSurfaceContainerHighest);
             viewBinding.playbackTime.getRoot().setBackgroundColor(color);
             viewBinding.episodesStarted.getRoot().setBackgroundColor(color);
@@ -65,6 +66,8 @@ public class FeedStatisticsFragment extends Fragment {
             viewBinding.episodesTotal.getRoot().setBackgroundColor(color);
             viewBinding.durationTotal.getRoot().setBackgroundColor(color);
             viewBinding.episodesDownloaded.getRoot().setBackgroundColor(color);
+            viewBinding.skippedTime.getRoot().setBackgroundColor(color);
+            viewBinding.silenceSkippedTime.getRoot().setBackgroundColor(color);
             viewBinding.expectedNextEpisode.getRoot().setBackgroundColor(color);
             viewBinding.episodeSchedule.getRoot().setBackgroundColor(color);
         }
@@ -166,6 +169,13 @@ public class FeedStatisticsFragment extends Fragment {
 
         viewBinding.playbackTime.mainLabel.setText(Converter.shortLocalizedDuration(getContext(), s.timePlayed));
         viewBinding.playbackTime.subtitleLabel.setText(R.string.statistics_time_played);
+
+        viewBinding.skippedTime.mainLabel.setText(Converter.shortLocalizedDuration(getContext(), s.timeSkipped));
+        viewBinding.skippedTime.subtitleLabel.setText(R.string.statistics_time_skipped);
+
+        viewBinding.silenceSkippedTime.mainLabel.setText(
+                Converter.shortLocalizedDuration(getContext(), s.timeSilenceSkipped));
+        viewBinding.silenceSkippedTime.subtitleLabel.setText(R.string.statistics_time_silence_skipped);
 
         viewBinding.durationTotal.mainLabel.setText(Converter.shortLocalizedDuration(getContext(), s.time));
         viewBinding.durationTotal.subtitleLabel.setText(R.string.statistics_time_total);

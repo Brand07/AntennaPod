@@ -39,6 +39,18 @@ public final class SkipUtils {
         return startPosition;
     }
 
+    public static int getSkippedIntroDuration(FeedMedia media, int startPosition) {
+        if (media.getItem() == null || media.getItem().getFeed() == null
+                || media.getItem().getFeed().getPreferences() == null) {
+            return 0;
+        }
+        int introEnd = media.getItem().getFeed().getPreferences().getFeedSkipIntro() * 1000;
+        if (startPosition < introEnd) {
+            return 0;
+        }
+        return Math.max(0, introEnd - Math.max(0, media.getPosition()));
+    }
+
     /**
      * Returns true and notifies the user if the ending should be
      * skipped given the current position, duration and playback speed.

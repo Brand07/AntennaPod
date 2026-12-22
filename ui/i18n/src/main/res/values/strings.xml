@@ -62,6 +62,8 @@
     <string name="statistics_reset_data_msg">This will erase the history of duration played for all episodes. Are you sure you want to proceed?</string>
     <string name="statistics_counting_range">Played between %1$s and %2$s</string>
     <string name="statistics_counting_total">Played in total</string>
+    <string name="statistics_skipped_summary">Skipped: %1$s</string>
+    <string name="statistics_silence_skipped_summary">Silence skipped: %1$s</string>
 
     <!-- Home fragment -->
     <string name="home_surprise_title">Get surprised</string>
@@ -856,6 +858,8 @@
     </plurals>
     <string name="statistics_time_total">total</string>
     <string name="statistics_time_played">played</string>
+    <string name="statistics_time_skipped">skipped</string>
+    <string name="statistics_time_silence_skipped">silence skipped</string>
     <string name="statistics_episodes_space">space taken</string>
     <string name="statistics_release_schedule">release schedule</string>
     <string name="statistics_release_next">next episode (estimate)</string>

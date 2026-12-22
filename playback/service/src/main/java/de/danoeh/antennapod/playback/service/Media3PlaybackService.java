@@ -56,6 +56,8 @@ import de.danoeh.antennapod.playback.service.internal.ExoPlayerUtils;
 import de.danoeh.antennapod.playback.service.internal.MediaLibrarySessionCallback;
 import de.danoeh.antennapod.playback.service.internal.PlayableUtils;
 import de.danoeh.antennapod.playback.service.internal.SkipUtils;
+import de.danoeh.antennapod.playback.service.internal.SkippedSilenceCounter;
+import de.danoeh.antennapod.playback.service.internal.SkippedTimeTracker;
 import de.danoeh.antennapod.playback.service.internal.SleepTimer;
 import de.danoeh.antennapod.playback.service.internal.ClockSleepTimer;
 import de.danoeh.antennapod.playback.service.internal.EpisodeSleepTimer;
@@ -104,6 +106,8 @@ public class Media3PlaybackService extends MediaLibraryService {
     private String playedMediaId = null;
     private int playbackStartPosition = -1;
     private int playedDurationCountedUntil = -1;
+    private final SkippedTimeTracker skippedTimeTracker = new SkippedTimeTracker();
+    private final SkippedSilenceCounter skippedSilenceCounter = new SkippedSilenceCounter();
     private SleepTimer sleepTimer;
     @Nullable
     private LoudnessEnhancer loudnessEnhancer = null;
@@ -120,7 +124,7 @@ public class Media3PlaybackService extends MediaLibraryService {
         notificationProvider.setSmallIcon(R.drawable.ic_notification);
         setMediaNotificationProvider(notificationProvider);
 
-        exoPlayer = ExoPlayerUtils.buildPlayer(this);
+        exoPlayer = ExoPlayerUtils.buildPlayer(this, skippedSilenceCounter);
         exoPlayer.setTrackSelectionParameters(exoPlayer.getTrackSelectionParameters().buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
         exoPlayer.addListener(new Player.Listener() {
@@ -199,6 +203,7 @@ public class Media3PlaybackService extends MediaLibraryService {
                 long target = getCurrentPosition() + UserPreferences.getFastForwardSecs() * 1000L;
 
                 if (duration > 0 && target >= duration) {
+                    countRemainingTimeAsSkipped();
                     handlePlaybackEnded();
                     return;
                 }
@@ -400,6 +405,8 @@ public class Media3PlaybackService extends MediaLibraryService {
             }
             checkpointPlayedDuration((int) oldPosition.positionMs);
             playedDurationCountedUntil = (int) newPosition.positionMs;
+            currentPlayable.incrementSkippedDuration(skippedTimeTracker.onSeek(
+                    (int) oldPosition.positionMs, (int) newPosition.positionMs));
             if (!PlaybackServiceInterface.isPlaying) {
                 saveCurrentPosition();
             }
@@ -599,6 +606,8 @@ public class Media3PlaybackService extends MediaLibraryService {
                             if (player == null || confirmStreamingIfNeeded(media)) {
                                 return;
                             }
+                            media.incrementSkippedDuration(SkipUtils.getSkippedIntroDuration(
+                                    media, (int) player.getCurrentPosition()));
                             media.setPosition((int) player.getCurrentPosition());
                             if (media.getItem() != null && !media.getItem().isTagged(FeedItem.TAG_QUEUE)) {
                                 DBWriter.addQueueItem(this, media.getItem());
@@ -662,6 +671,8 @@ public class Media3PlaybackService extends MediaLibraryService {
         currentPlayable = media;
         playbackStartPosition = Math.max(currentPlayable.getPosition(), 0);
         playedDurationCountedUntil = playbackStartPosition;
+        skippedTimeTracker.reset(playbackStartPosition);
+        skippedSilenceCounter.getAndResetMs();
 
         float speed = PlaybackSpeedUtils.getCurrentPlaybackSpeed(currentPlayable);
         player.setPlaybackSpeed(speed);
@@ -736,10 +747,25 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (playedDurationCountedUntil < 0) {
             return;
         }
+        currentPlayable.incrementSkippedSilenceDuration(skippedSilenceCounter.getAndResetMs());
         if (position > playedDurationCountedUntil) {
             currentPlayable.incrementPlayedDuration(position - playedDurationCountedUntil);
+            currentPlayable.incrementSkippedDuration(
+                    -skippedTimeTracker.onPlayed(playedDurationCountedUntil, position));
         }
         playedDurationCountedUntil = position;
+    }
+
+    private void countRemainingTimeAsSkipped() {
+        if (currentPlayable == null || player.getCurrentMediaItem() == null || player.getDuration() <= 0
+                || !player.getCurrentMediaItem().mediaId.equals(playedMediaId)
+                || !String.valueOf(currentPlayable.getId()).equals(playedMediaId)) {
+            return;
+        }
+        int position = (int) player.getCurrentPosition();
+        checkpointPlayedDuration(position);
+        currentPlayable.incrementSkippedDuration(skippedTimeTracker.onSeek(position, (int) player.getDuration()));
+        saveCurrentPosition();
     }
 
     private void updateDatabaseAfterPlayback(FeedMedia media, int startPosition,
@@ -917,6 +943,9 @@ public class Media3PlaybackService extends MediaLibraryService {
         if (item == null) {
             return;
         }
+        if (wasSkipped && !UserPreferences.shouldSkipKeepEpisode()) {
+            countRemainingTimeAsSkipped();
+        }
         int startPosition = playbackStartPosition;
         queueLoaderDisposable = Maybe.fromCallable(() -> {
             FeedItem nextItem = DBReader.getNextInQueue(item);
@@ -939,7 +968,11 @@ public class Media3PlaybackService extends MediaLibraryService {
                             }
                             switchToPlayable(nextMedia);
                             player.setPlayWhenReady(UserPreferences.isFollowQueue());
-                            player.setMediaItem(nextMediaItem, SkipUtils.skipIntroIfNecessary(this, nextMedia));
+                            int introEnd = (int) SkipUtils.skipIntroIfNecessary(this, nextMedia);
+                            nextMedia.incrementSkippedDuration(SkipUtils.getSkippedIntroDuration(nextMedia, introEnd));
+                            playedDurationCountedUntil = Math.max(introEnd, 0);
+                            skippedTimeTracker.reset(playedDurationCountedUntil);
+                            player.setMediaItem(nextMediaItem, introEnd);
                             player.prepare();
                             loadChaptersOfCurrentPlayable();
                         },

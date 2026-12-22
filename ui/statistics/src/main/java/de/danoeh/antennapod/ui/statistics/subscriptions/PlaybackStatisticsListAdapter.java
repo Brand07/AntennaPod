@@ -23,6 +23,8 @@ public class PlaybackStatisticsListAdapter extends StatisticsListAdapter {
     private long timeFilterFrom = 0;
     private long timeFilterTo = Long.MAX_VALUE;
     private boolean includeMarkedAsPlayed = false;
+    private long timeSkipped = 0;
+    private long timeSilenceSkipped = 0;
 
     public PlaybackStatisticsListAdapter(Fragment fragment) {
         super(fragment.getContext());
@@ -37,6 +39,14 @@ public class PlaybackStatisticsListAdapter extends StatisticsListAdapter {
 
     @Override
     protected String getHeaderCaption() {
+        return getPlayedCaption()
+                + "\n" + context.getString(R.string.statistics_skipped_summary,
+                        Converter.shortLocalizedDuration(context, timeSkipped))
+                + "\n" + context.getString(R.string.statistics_silence_skipped_summary,
+                        Converter.shortLocalizedDuration(context, timeSilenceSkipped));
+    }
+
+    private String getPlayedCaption() {
         if (includeMarkedAsPlayed) {
             return context.getString(R.string.statistics_counting_total);
         }
@@ -56,9 +66,13 @@ public class PlaybackStatisticsListAdapter extends StatisticsListAdapter {
     @Override
     protected PieChartView.PieChartData generateChartData(List<StatisticsItem> statisticsData) {
         float[] dataValues = new float[statisticsData.size()];
+        timeSkipped = 0;
+        timeSilenceSkipped = 0;
         for (int i = 0; i < statisticsData.size(); i++) {
             StatisticsItem item = statisticsData.get(i);
             dataValues[i] = item.timePlayed;
+            timeSkipped += item.timeSkipped;
+            timeSilenceSkipped += item.timeSilenceSkipped;
         }
         return new PieChartView.PieChartData(dataValues);
     }
